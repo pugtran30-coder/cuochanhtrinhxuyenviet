@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cuộc Hành Trình Xuyên Việt — Offline</title>
+  <style>
+    :root{--blue:#2E8BC0; --blue-light:#DFF3FB; --sand:#D7C3A0; --brown:#B28B67; --bg:#F7FBFD; --card:#ffffff; --text:#123;}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,var(--blue-light),var(--bg));color:var(--text);height:100vh;display:flex;flex-direction:column}
+    .app{max-width:1300px;margin:12px auto;padding:12px;flex:1;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--sand));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px}
+    h1{margin:0;font-size:20px}
+    .meta{margin-left:auto;text-align:right}
+    .hud{display:flex;gap:12px;align-items:center;margin-top:8px}
+    .score,.hearts{background:var(--card);padding:8px;border-radius:10px;box-shadow:0 6px 18px rgba(18,24,40,0.06)}
+    main{margin-top:12px;flex:1;display:flex;flex-direction:column}
+    .stage{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(18,24,40,0.06);display:flex;gap:12px;flex:1}
+    .left{flex:1;display:flex;flex-direction:column}
+    .map{flex:1;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#eaf7ff,#f6fbff);display:flex;align-items:center;justify-content:center}
+    .map img{width:100%;height:100%;object-fit:cover}
+    .checkpoint-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .cp{padding:8px 10px;border-radius:8px;background:transparent;border:1px solid rgba(18,24,40,0.06);font-size:13px;cursor:pointer}
+    .cp.active{background:var(--blue);color:white;border-color:transparent}
+    .panel{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fcfeff)}
+    .question{font-weight:600}
+    .answers{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .btn{padding:10px 12px;border-radius:8px;border:0;background:var(--blue);color:white;cursor:pointer}
+    .btn.secondary{background:var(--sand);color:#123}
+    .btn.ghost{background:transparent;border:1px solid rgba(18,24,40,0.08);color:var(--text)}
+    .hint{font-size:13px;color:#666;margin-top:8px}
+    .badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,var(--sand),#fff);padding:6px 10px;border-radius:999px;font-weight:600}
+    footer{margin-top:12px;text-align:center;color:#556}
+    @media(max-width:900px){.stage{flex-direction:column}.map{height:240px}}
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div class="logo">GH</div>
+      <div>
+        <h1>Cuộc Hành Trình Xuyên Việt</h1>
+        <div style="font-size:13px;color:#345">Nhập vai nhà thám hiểm — vượt 8 chặng từ Bắc vào Nam</div>
+      </div>
+      <div class="meta">
+        <div style="font-size:12px;color:#556">Trạng thái: <strong id="status">Bắt đầu</strong></div>
+        <div class="hud">
+          <div class="score">Điểm: <strong id="score">100</strong></div>
+          <div class="hearts">Năng lượng: <span id="hearts">❤❤❤</span></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="stage" role="main">
+        <div class="left">
+          <div class="map" id="map">
+            <img id="mapImg" src="assets/images/hanoi.svg" alt="map">
+          </div>
+          <div class="checkpoint-list" id="checkpointList" aria-hidden="false"></div>
+
+          <div class="panel" aria-live="polite">
+            <div class="question" id="questionTitle">Chào mừng bạn đến với hành trình — sẵn sàng chinh phục?</div>
+            <div class="answers" id="answers"></div>
+            <div class="hint" id="hint"></div>
+          </div>
+        </div>
+
+        <aside class="right" style="width:360px">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="padding:12px;background:linear-gradient(90deg,var(--blue-light),#fff);border-radius:10px;">
+              <div style="font-size:13px;color:#234">Chặng hiện tại</div>
+              <div style="font-weight:700;font-size:18px" id="stageTitle">—</div>
+              <div style="margin-top:8px;font-size:13px;color:#467">Thông tin: <span id="stageInfo">—</span></div>
+            </div>
+
+            <div style="padding:12px;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(18,24,40,0.04)">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div style="font-weight:700">Huy hiệu đã chinh phục</div>
+                <div id="badgesCount">0/8</div>
+              </div>
+              <div id="badges" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>
+            </div>
+
+            <div style="padding:12px;background:linear-gradient(180deg,#fff,#fbfeff);border-radius:10px;">
+              <div style="font-weight:700">Hướng dẫn nhanh</div>
+              <ul style="margin:6px 0 0 18px;color:#555;font-size:13px">
+                <li>Trả lời đúng để được +10 điểm</li>
+                <li>Trả lời sai sẽ trừ 5 điểm nhưng vẫn đi tiếp</li>
+                <li>Mất năng lượng khi trả lời sai (3 lần thua = kết thúc)</li>
+              </ul>
+              <div style="margin-top:8px"><button class="btn ghost" id="restartBtn">Bắt đầu lại</button></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        <small>Phiên bản offline. Mở file index.html bằng trình duyệt để chơi.</small>
+      </footer>
+    </main>
+  </div>
+
+<script>
+const stages = [
+  {id:1,title:'Hà Nội',info:'Đồng bằng sông Hồng — khí hậu nhiệt đới gió mùa bắc',img:'assets/images/hanoi.svg',type:'mcq',q:'Miền Bắc Việt Nam có đặc điểm khí hậu chính là?',opts:['Khí hậu ôn đới','Khí hậu nhiệt đới gió mùa','Khí hậu sa mạc','Khí hậu cận nhiệt đới'],ans:1,hint:'Hãy nghĩ về mùa đông và mùa hè'},
+  {id:2,title:'Thanh Hóa',info:'Bắc Trung Bộ — ranh giới giữa núi và đồng bằng',img:'assets/images/thanhhoa.svg',type:'tf',q:'Dãy Trường Sơn Bắc chạy qua Thanh Hóa. (Đúng/Sai)',ans:true,hint:'Trường Sơn có nhiều nhánh'},
+  {id:3,title:'Huế',info:'Vùng có lượng mưa lớn, lưu vực sông ngòi dày đặc',img:'assets/images/hue.svg',type:'mcq',q:'Nguyên nhân khiến Huế và khu vực miền Trung có mưa nhiều là:',opts:['Gió mùa Tây Nam','Gió mùa Đông Bắc gặp núi','Dòng chảy lạnh từ biển','Hoạt động con người'],ans:1,hint:'Nghĩ về gió mùa và địa hình'},
+  {id:4,title:'Đà Nẵng',info:'Thành phố biển, nằm gần đèo Hải Vân',img:'assets/images/danang.svg',type:'task',q:'Nhiệm vụ: Kể tên 1 lợi thế của Đà Nẵng liên quan đến vị trí địa lý (1 câu ngắn).',ans:null,hint:'Hướng biển, cảng biển, du lịch'},
+  {id:5,title:'Tây Nguyên',info:'Cao nguyên, đất đỏ bazan — phù hợp cây công nghiệp',img:'assets/images/taynguyen.svg',type:'mcq',q:'Đất đỏ bazan ở Tây Nguyên phù hợp trồng cây nào sau đây?',opts:['Lúa','Cà phê','Lúa mì','Lúa mạch'],ans:1,hint:'Sản phẩm nổi bật của vùng này'},
+  {id:6,title:'Nha Trang',info:'Duyên hải Nam Trung Bộ — du lịch biển, vịnh đẹp',img:'assets/images/nhatrang.svg',type:'tf',q:'Nha Trang nổi tiếng với vịnh đẹp và ngành du lịch biển. (Đúng/Sai)',ans:true,hint:''},
+  {id:7,title:'TP. Hồ Chí Minh',info:'Trung tâm kinh tế lớn — đồng bằng sông Cửu Long lân cận',img:'assets/images/tphcm.svg',type:'mcq',q:'Yếu tố nào đóng góp lớn nhất vào vị thế kinh tế của TP.HCM?',opts:['Vị trí cửa sông – biển','Nhiều rừng','Khí hậu lạnh','Thiếu cảng biển'],ans:0,hint:'Hãy nghĩ về logistics và thương mại'},
+  {id:8,title:'Cà Mau',info:'Cực Nam — rừng ngập mặn, sạt lở ven biển',img:'assets/images/camau.svg',type:'mcq',q:'Một thách thức lớn của Cà Mau và ĐBSCL là:',opts:['Xâm nhập mặn','Lượng mưa thấp quanh năm','Động đất','Tuyết rơi'],ans:0,hint:'Biển dâng và nước mặn ảnh hưởng đến canh tác'}
+];
+
+let cur = 0; let score = 100; let lives = 3; let badges = 0;
+
+const scoreEl = document.getElementById('score');
+const heartsEl = document.getElementById('hearts');
+const mapImg = document.getElementById('mapImg');
+const checkpointList = document.getElementById('checkpointList');
+const questionTitle = document.getElementById('questionTitle');
+const answersEl = document.getElementById('answers');
+const hintEl = document.getElementById('hint');
+const stageTitle = document.getElementById('stageTitle');
+const stageInfo = document.getElementById('stageInfo');
+const statusEl = document.getElementById('status');
+const badgesEl = document.getElementById('badges');
+const badgesCount = document.getElementById('badgesCount');
+
+function init(){
+  stages.forEach((s,i)=>{
+    const b = document.createElement('div'); b.className='cp'+(i===0? ' active':''); b.textContent = s.title; b.onclick = ()=>{ if(i<=cur) goTo(i); };
+    checkpointList.appendChild(b);
+  });
+  renderStage();
+  document.getElementById('restartBtn').onclick = ()=>{ if(confirm('Bắt đầu lại hành trình?')) reset(); };
+}
+
+function renderStage(){
+  const s = stages[cur];
+  mapImg.src = s.img;
+  stageTitle.textContent = s.title;
+  stageInfo.textContent = s.info;
+  statusEl.textContent = `Chặng ${cur+1} / ${stages.length}`;
+  questionTitle.textContent = s.q;
+  hintEl.textContent = '';
+  answersEl.innerHTML='';
+
+  Array.from(checkpointList.children).forEach((el,i)=>{ el.className = 'cp'+(i===cur? ' active':''); });
+
+  if(s.type==='mcq'){
+    s.opts.forEach((opt,idx)=>{
+      const btn = document.createElement('button'); btn.className='btn ghost'; btn.textContent = opt;
+      btn.onclick = ()=>handleAnswer(idx===s.ans, s);
+      answersEl.appendChild(btn);
+    })
+    hintEl.textContent = 'Gợi ý: '+s.hint;
+  } else if(s.type==='tf'){
+    const t = document.createElement('div');
+    const btnT = document.createElement('button'); btnT.className='btn'; btnT.textContent='Đúng'; btnT.onclick=()=>handleAnswer(true===s.ans,s);
+    const btnF = document.createElement('button'); btnF.className='btn secondary'; btnF.textContent='Sai'; btnF.onclick=()=>handleAnswer(false===s.ans,s);
+    t.style.display='flex'; t.style.gap='8px'; t.appendChild(btnT); t.appendChild(btnF);
+    answersEl.appendChild(t);
+    hintEl.textContent = s.hint||'';
+  } else if(s.type==='task'){
+    const ta = document.createElement('textarea'); ta.placeholder='Gõ câu trả lời ngắn...'; ta.style.width='100%'; ta.style.minHeight='80px'; ta.style.borderRadius='8px'; ta.style.padding='8px';
+    const sub = document.createElement('button'); sub.className='btn'; sub.textContent='Gửi đáp án';
+    sub.onclick = ()=>{
+      const val = ta.value.trim();
+      if(!val){ alert('Vui lòng nhập đáp án'); return; }
+      handleAnswer(true,s);
+    }
+    answersEl.appendChild(ta); answersEl.appendChild(sub);
+    hintEl.textContent = s.hint||'';
+  }
+
+  scoreEl.textContent = score; heartsEl.textContent = '❤'.repeat(lives)+'';
+  badgesCount.textContent = `${badges}/${stages.length}`;
+}
+
+function handleAnswer(correct, stage){
+  if(correct){
+    score += 10; badges += 1; badgesEl.appendChild(makeBadge(stage.title));
+    alert('Chúc mừng! Trả lời đúng. Bạn được +10 điểm.');
+    nextStage();
+  } else {
+    score -= 5; lives -= 1; heartsEl.textContent = '❤'.repeat(lives);
+    alert('Rất tiếc! Trả lời sai. Bạn bị trừ 5 điểm nhưng vẫn đi tiếp.');
+    if(lives<=0){
+      finish(false);
+    } else {
+      hintEl.textContent = 'Gợi ý: '+stage.hint;
+      nextStage();
+    }
+  }
+  scoreEl.textContent = score;
+}
+
+function makeBadge(name){
+  const d = document.createElement('div'); d.className='badge'; d.textContent = name; return d;
+}
+
+function nextStage(){
+  if(cur < stages.length-1){ cur +=1; renderStage(); } else { finish(true); }
+}
+
+function goTo(i){ cur = i; renderStage(); }
+
+function finish(success){
+  if(success){
+    alert(`Chúc mừng! Bạn đã hoàn thành cuộc hành trình. Tổng điểm: ${score}`);
+  } else {
+    alert(`Hành trình kết thúc sớm. Tổng điểm: ${score}`);
+  }
+  statusEl.textContent = 'Kết thúc';
+  questionTitle.textContent = 'Kết thúc hành trình';
+  answersEl.innerHTML = `<div style="font-weight:700">Tổng điểm: ${score}</div><div style="margin-top:8px"><button class='btn' onclick='reset()'>Chơi lại</button></div>`;
+}
+
+function reset(){ cur=0; score=100; lives=3; badges=0; badgesEl.innerHTML=''; renderStage(); }
+
+init();
+</script>
+</body>
+</html>
